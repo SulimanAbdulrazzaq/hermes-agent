@@ -1,0 +1,16 @@
+name: zz-check
+on: push
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: {python-version: "3.14"}
+      - run: uv sync --python 3.14 --group dev --extra google-chat
+      - name: google chat tests
+        run: uv run --no-sync python -m pytest -q -p no:cacheprovider tests/gateway/test_google_chat.py
+      - name: other google chat tests
+        if: always()
+        run: uv run --no-sync python -m pytest -q -p no:cacheprovider $(grep -rlE "google_chat" tests --include=test_*.py | grep -v "tests/gateway/test_google_chat.py" | grep -v e2e | head -40)
